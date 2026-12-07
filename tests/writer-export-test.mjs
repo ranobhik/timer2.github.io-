@@ -32,7 +32,7 @@ while (buffer.readUInt32LE(offset) === 0x04034b50) {
   files[name] = buffer.subarray(start, start + length).toString();
   offset = start + length;
 }
-for (const name of ['[Content_Types].xml','_rels/.rels','word/document.xml','word/styles.xml','word/_rels/document.xml.rels','word/footer1.xml']) {
+for (const name of ['[Content_Types].xml','_rels/.rels','word/document.xml','word/styles.xml','word/_rels/document.xml.rels','word/footer1.xml','word/settings.xml']) {
   assert.ok(files[name], name);
   const parsed = new w.DOMParser().parseFromString(files[name], 'application/xml');
   assert.equal(parsed.querySelector('parsererror'), null, name);
@@ -47,5 +47,12 @@ assert.match(files['word/styles.xml'], /w:firstLine="709"/);
 assert.match(files['word/styles.xml'], /w:pageBreakBefore/);
 assert.match(files['word/styles.xml'], /w:line="360"/);
 assert.match(files['word/footer1.xml'], /w:instr="PAGE"/);
+assert.match(files['word/settings.xml'], /w:updateFields w:val="true"/);
+assert.match(files['word/document.xml'], /Оглавление/);
+assert.ok(files['word/document.xml'].includes('TOC \\o &quot;1-1&quot; \\h \\z \\u'));
+assert.match(files['word/document.xml'], /w:hyperlink w:anchor="chapter1"/);
+assert.match(files['word/document.xml'], /w:bookmarkStart w:id="2" w:name="chapter2"/);
+assert.ok(files['word/document.xml'].indexOf('Оглавление') < files['word/document.xml'].indexOf('w:pStyle w:val="Heading1"'));
+assert.equal((files['word/document.xml'].match(/w:hyperlink w:anchor=/g)||[]).length, 4);
 console.log('DOCX export checks passed');
 w.close();

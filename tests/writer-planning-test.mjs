@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {JSDOM} from 'jsdom';
+const html=await readFile(new URL('../index.html',import.meta.url),'utf8'),js=await readFile(new URL('../assets/js/writer.js',import.meta.url),'utf8');
+function setup(raw){const dom=new JSDOM(html,{url:'https://example.test',runScripts:'outside-only'}),w=dom.window;w.structuredClone=structuredClone;w.TextEncoder=TextEncoder;w.Blob=Blob;w.confirm=()=>true;w.URL.createObjectURL=b=>{w.exported=b;return 'blob:test'};w.URL.revokeObjectURL=()=>{};w.HTMLAnchorElement.prototype.click=()=>{};if(raw)w.localStorage.setItem('chernovik-writer-v1',raw);w.eval(js);return dom}
+const dom=setup(),w=dom.window;
+w.document.querySelector('[data-view="plots"]').click();w.document.querySelector('#addItem').click();let plotName=w.document.querySelector('[data-field="name"]');plotName.value='Тайна дома';plotName.dispatchEvent(new w.Event('input'));
+w.document.querySelector('[data-view="plan"]').click();let chapter=w.document.querySelector('[data-plan]').dataset.plan;
+function find(attr,kind){return [...w.document.querySelectorAll(`[${attr}]`)].find(x=>x.dataset.chapter===chapter&&(x.dataset.addBeat===kind||x.dataset.choose===kind||x.dataset.kind===kind))}
+let plan=w.document.querySelector('[data-plan]');plan.value='Герой просыпается в доме';plan.dispatchEvent(new w.Event('input'));
+let select=find('data-choose','characterBeats');select.value=select.options[1].value;find('data-add-beat','characterBeats').click();
+let beat=find('data-beat-field','characterBeats');beat.value='Не помнит прошлого';beat.dispatchEvent(new w.Event('input'));let after=[...w.document.querySelectorAll('[data-beat-field="after"]')][0];after.value='Решает искать ответы';after.dispatchEvent(new w.Event('input'));
+select=find('data-choose','plotBeats');select.value=select.options[1].value;find('data-add-beat','plotBeats').click();let progress=find('data-beat-field','plotBeats');progress.value='Находит письмо';progress.dispatchEvent(new w.Event('input'));
+select=find('data-choose','plotBeats');select.value=select.options[1].value;find('data-add-beat','plotBeats').click();assert.match(w.document.querySelector('#toast').textContent,/уже добавлена/);
+w.document.querySelector('#materialsScope').value='plan';w.document.querySelector('#exportMaterials').click();await new Promise(r=>setTimeout(r,0));const bytes=Buffer.from(await w.exported.arrayBuffer());for(const s of ['Герой просыпается в доме','Не помнит прошлого','Решает искать ответы','Находит письмо','Тайна дома'])assert.ok(bytes.includes(Buffer.from(s)),s);
+w.dispatchEvent(new w.Event('pagehide'));let raw=w.localStorage.getItem('chernovik-writer-v1');dom.window.close();
+const next=setup(raw),v=next.window;v.document.querySelector('[data-view="plan"]').click();assert.equal(v.document.querySelector('[data-beat-field="before"]').value,'Не помнит прошлого');assert.equal(v.document.querySelector('[data-beat-field="progress"]').value,'Находит письмо');
+v.document.querySelector('[data-view="characters"]').click();let name=v.document.querySelector('[data-field="name"]');name.value='Алиса';name.dispatchEvent(new v.Event('input'));v.document.querySelector('[data-view="plan"]').click();assert.ok(v.document.querySelector('.beat-header').textContent.includes('Алиса'));
+v.document.querySelector('[data-view="plots"]').click();v.document.querySelector('[data-delete]').click();v.document.querySelector('[data-view="plan"]').click();assert.ok(v.document.body.textContent.includes('Тайна дома'));assert.equal(v.document.querySelector('[data-beat-field="progress"]').value,'Находит письмо');
+v.dispatchEvent(new v.Event('pagehide'));raw=v.localStorage.getItem('chernovik-writer-v1');next.window.close();const reopened=setup(raw);reopened.window.document.querySelector('[data-view="plan"]').click();assert.equal(reopened.window.document.querySelector('[data-beat-field="progress"]').value,'Находит письмо');reopened.window.close();console.log('Chapter planning checks passed');

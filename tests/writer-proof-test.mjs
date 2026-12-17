@@ -1,0 +1,6 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {JSDOM} from 'jsdom';
+const html=await readFile(new URL('../index.html',import.meta.url),'utf8'),js=await readFile(new URL('../assets/js/writer.js',import.meta.url),'utf8');
+const dom=new JSDOM(html,{url:'https://example.test',runScripts:'outside-only'}),w=dom.window;w.structuredClone=structuredClone;w.TextEncoder=TextEncoder;w.Blob=Blob;w.eval(js);
+let editor=w.document.querySelector('#editor');assert.equal(editor.getAttribute('spellcheck'),'true');assert.equal(editor.getAttribute('lang'),'ru');editor.innerHTML='<p>Привет ,мир,, и слово</p>';editor.dispatchEvent(new w.Event('input'));let original=editor.innerHTML;w.document.querySelector('#proof-check').click();assert.equal(w.document.querySelector('#proof-panel').hidden,false);assert.equal(w.document.querySelectorAll('.proof-item').length,3);w.document.querySelector('.proof-item').click();assert.equal(editor.innerHTML,original);assert.ok(w.getSelection().rangeCount);editor.firstChild.firstChild.data+='!';editor.dispatchEvent(new w.Event('input'));assert.match(w.document.querySelector('#proof-results').textContent,/изменился/);w.document.querySelector('#proof-close').click();assert.equal(w.document.querySelector('#proof-panel').hidden,true);dom.window.close();console.log('Proofreading checks passed');

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {JSDOM} from 'jsdom';
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8'),js=await readFile(new URL('../assets/js/writer.js',import.meta.url),'utf8');
+assert.match(html,/writer\.css\?v=20261217-registry-cards-2/);assert.match(html,/writer\.js\?v=20261217-registry-cards-2/);
 const auto='<span data-lore-id="l1" contenteditable="false">Замок</span>',custom='<span data-lore-id="l1" data-mention-custom="true" contenteditable="false">замка</span>',other='<span data-lore-id="l1" data-mention-custom="true" contenteditable="false">замок</span>';
 const key=JSON.stringify(['characters','universe','c1','description','','','','','','','','','','','','','','']);
 const chapters=[{id:'chapter1',title:'Первая',text:`<p>${auto} около ${custom} и ${other}. Обычное слово замка.</p>`,plan:''}],chapters2=[{id:'chapter2',title:'Вторая',text:`<p>${auto} и ${custom}</p>`,plan:''}];
